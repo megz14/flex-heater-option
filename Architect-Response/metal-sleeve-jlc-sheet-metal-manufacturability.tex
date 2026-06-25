@@ -1,0 +1,599 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\usepackage{microtype}
+\usepackage{siunitx}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{listings}
+
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+
+\newcommand{\code}[1]{{\footnotesize\nolinkurl{#1}}}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  framerule=0.4pt,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  aboveskip=0.6em,
+  belowskip=0.6em,
+}
+
+\sisetup{detect-all,round-mode=places,round-precision=2}
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black,breaklinks=true}
+\emergencystretch=2em
+
+\title{Metal Sleeve --- Design Summary\\[0.25em]
+\large JLC Sheet-Metal Manufacturability}
+\author{SDL Module C --- Flex Heater Option}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\renewcommand{\abstractname}{Document status}
+\begin{abstract}
+\noindent
+\textbf{Project:} SDL Module C --- Flex Heater Option\\
+\textbf{Status:} Engineering note (prototype release)\\
+\textbf{CAD authority:} \code{Temperature-Module_Flexheater_v1/Temperature-Module_Flexheater_v1.py}\\
+\textbf{Related:} \code{flex-heater-gap-architecture-clarification.md},
+\code{flex-heater-temperature-module-architect-response-round2.md}
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=============================================================================
+\section{Purpose}
+%=============================================================================
+
+This note captures the \textbf{metal sleeve} as we designed it in CAD and early
+architecture discussions, and evaluates whether it can be fabricated through
+\textbf{JLC sheet-metal services} (laser/waterjet cutting + forming). It
+separates what is \textbf{straightforward for JLC}, what depends on
+\textbf{rolling rather than press-brake bending}, and what pushes us toward
+\textbf{prototype sheet metal first, production CNC later}.
+
+\medskip
+\noindent\textbf{Scope clarification:} JLCPCB manufactures the \textbf{flex
+heater film} (flat PCB/flex pattern). The \textbf{metal sleeve} is a separate
+mechanical part, typically ordered through \textbf{JLC CNC / JLCCNC sheet-metal
+fabrication} (or equivalent laser-cut + roll/form shop). This document
+addresses the sleeve only.
+
+%=============================================================================
+\section{Design intent (from our CAD sessions)}
+%=============================================================================
+
+The sleeve is a \textbf{thin cylindrical band} around the glass vial body. It is
+the heated metal path between the flex heater and the woven-fiber thermal
+interface.
+
+\subsection{Functional role}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Functional role of the metal sleeve.}
+  \begin{tabularx}{\linewidth}{@{}L{0.28\linewidth} Y@{}}
+    \toprule
+    \textbf{Function} & \textbf{How the sleeve delivers it} \\
+    \midrule
+    Heat conduction &
+    \SI{1}{mm} radial wall carries heat from the flex heater OD into the bore \\
+    Fiber annulus &
+    Sleeve ID is \textbf{oversized on purpose} --- not clearance slack, but
+    volume for woven fiber \\
+    Bottom imaging &
+    Open bottom; no metal under the vial base (PAT camera path) \\
+    Heater clamping &
+    M3 clearance holes align with the flex heater and insulator stack \\
+    Wrap assembly &
+    Radial \textbf{seam gap} on world \textbf{$-Y$} models where a flat blank
+    closes around the vial \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The \SI{2.5}{mm} diametral gap is architecturally frozen as \textbf{PROTOTYPE
+ONLY} until T1--T3 fit trials sign off (see Section~\ref{sec:risks}).
+
+\subsection{Key dimensions (default vial: body OD \SI{27.254}{mm})}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Sleeve key dimensions (CAD constants).}
+  \begin{tabularx}{\linewidth}{@{}L{0.32\linewidth} L{0.38\linewidth} L{0.22\linewidth}@{}}
+    \toprule
+    \textbf{Parameter} & \textbf{Formula / constant} & \textbf{Value} \\
+    \midrule
+    Sleeve ID &
+    \code{od\_glass\_body + SLEEVE\_ID\_EXTRA\_DIAMETRAL\_MM} &
+    \textbf{\SI{29.754}{mm}} \\
+    Wall thickness &
+    \code{SLEEVE\_WALL\_THICKNESS\_RADIAL\_MM} &
+    \textbf{\SI{1.0}{mm}} radial \\
+    Sleeve OD &
+    ID + 2 $\times$ wall &
+    \textbf{\SI{31.754}{mm}} \\
+    Heated band height &
+    85\% of body height (no neck) &
+    \textbf{\SI{50.63}{mm}} ($Z=0 \to +Z$) \\
+    Below-XY extension &
+    10\% of body height &
+    \textbf{\SI{5.96}{mm}} ($-Z$ from $Z=0$) \\
+    Total axial span &
+    85\% + 10\% of body &
+    \textbf{\SI{56.58}{mm}} \\
+    Radial seam gap &
+    \code{METAL\_SLEEVE\_GAP\_WIDTH\_MM} at mid-wall, centred on $-Y$ &
+    \textbf{\SI{5.0}{mm}} arc \\
+    Material (intent) &
+    Aluminum or \textbf{304 stainless} sheet &
+    \SIrange{0.5}{1.0}{mm} for trials; \textbf{\SI{1.0}{mm}} in CAD \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Constants live at the top of \code{Temperature-Module_Flexheater_v1.py}:
+
+\begin{lstlisting}[language=Python]
+SLEEVE_ID_EXTRA_DIAMETRAL_MM = 2.5
+SLEEVE_WALL_THICKNESS_RADIAL_MM = 1.0
+SLEEVE_HEIGHT_BODY_FRACTION = 0.85
+SLEEVE_BOTTOM_BODY_FRACTION_EXT = 0.10
+METAL_SLEEVE_GAP_WIDTH_MM = 5.0
+\end{lstlisting}
+
+\subsection{CAD feature stack (\texorpdfstring{\code{Metal\_Sleeve}}{Metal\_Sleeve} component)}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Metal sleeve Fusion timeline features.}
+  \begin{tabularx}{\linewidth}{@{}c L{0.34\linewidth} Y@{}}
+    \toprule
+    \textbf{Step} & \textbf{Feature} & \textbf{Description} \\
+    \midrule
+    03 & \code{Metal\_Sleeve\_Section} & Annulus on XY plane \\
+    04 & \code{Metal\_Sleeve\_Extrude} & $+Z$ to 85\% body height \\
+    05 & \code{Metal\_Sleeve\_Bottom\_Extension} & $-Z$ extension (10\% body) \\
+    06 & M3 clamp holes ($\times$4) &
+    Clearance through sleeve wall; \textbf{no M3 thread cut in sleeve} \\
+    07 & \code{Metal\_Sleeve\_Gap\_Cut} &
+    Circumferential seam opening, annular arc (not straight chord) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Evolution from early chat:} The sleeve began as a plain cylinder
+(ID = glass OD + \SI{2.5}{mm}, \SI{1}{mm} wall). We then added 85\% height,
+aluminum/steel appearance, a \textbf{bottom extension}, a \SI{5}{mm} seam gap
+(matching the wrap concept used on the flex heater), and \textbf{four M3
+through-holes} positioned from the \textbf{unfolded rectangle} corner layout
+(replacing an earlier M4 / $10 \times 10$~mm relief concept).
+
+\subsection{Thermal stack context}
+
+\begin{center}
+\code{Flex heater (Kapton, JLCPCB) -> metal sleeve OD -> fiber in 2.5 mm annulus -> glass wall -> liquid}
+\end{center}
+
+The sleeve bore is sized for \textbf{fiber compression}, not metal-on-glass
+contact. Any sheet-metal prototype must preserve ID within the fit-trial budget
+(Section~\ref{sec:risks}).
+
+%=============================================================================
+\section{Flat pattern --- how the 3D sleeve maps to sheet metal}
+%=============================================================================
+
+The sleeve is mentally (and physically) a \textbf{rectangular blank} rolled into
+a cylinder with a deliberate gap at the seam.
+
+\subsection{Unfolded blank (computed from CAD constants)}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Unfolded sheet-metal blank estimates.}
+  \begin{tabularx}{\linewidth}{@{}L{0.28\linewidth} L{0.22\linewidth} Y@{}}
+    \toprule
+    \textbf{Blank dimension} & \textbf{Estimate} & \textbf{Notes} \\
+    \midrule
+    Width (circumferential) &
+    \textbf{$\approx$ \SIrange{88.6}{91.0}{mm}} &
+    $\pi \times$ sleeve ID $-$ seam gap (inner-arc method $\approx$
+    \SI{88.64}{mm}; neutral-axis estimate $\approx$ \SI{90.99}{mm}) \\
+    Height (axial) &
+    \textbf{\SI{56.58}{mm}} &
+    Full sleeve span including below-XY extension \\
+    Thickness &
+    \textbf{\SI{1.0}{mm}} &
+    Single-gauge sheet \\
+    Seam gap &
+    \textbf{\SI{5.0}{mm}} &
+    Left as open gap or closed with clamp/screw in assembly --- not welded shut
+    in prototype \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+For comparison, the flex heater flat pattern on the same module is
+$\approx$ $92 \times 44.7$~mm (JLCPCB order) --- the sleeve blank is the same
+order of size and easily fits on a standard sheet panel.
+
+\subsection{Forming operation --- rolling, not box bending}
+
+Although this falls under JLC's \textbf{sheet-metal} service, the primary
+forming step for this geometry is \textbf{rolling} (curving a flat strip into a
+cylinder), not \textbf{press-brake flange bending} (\SI{90}{\degree} bends on
+enclosures).
+
+JLC's published process list includes laser/waterjet cutting, \textbf{press
+brake bending}, \textbf{rolling}, and joining (rivet/weld/fastener). This
+sleeve is a \textbf{rolled cylinder} first; press-brake steps are secondary at
+most (e.g.\ small tabs if added later).
+
+When rolled:
+\begin{itemize}[noitemsep]
+  \item \textbf{Inside bend radius} $\approx$ sleeve ID / 2 = \textbf{\SI{14.88}{mm}}
+  \item For \textbf{\SI{1}{mm} 304 SS}, typical minimum inside bend radius is
+        $\approx$ \textbf{1.5$\times$ thickness (\SI{1.5}{mm})} --- our radius
+        is \textbf{$\sim$10$\times$} that limit, which is comfortable.
+  \item For \textbf{6061-T6 aluminum}, rolling to this radius is
+        \textbf{riskier} (cracking); \textbf{5052-H32} or \textbf{304 SS} are
+        the safer JLC material choices, matching our architecture notes.
+\end{itemize}
+
+%=============================================================================
+\section{JLC sheet-metal process --- what fits our design}
+%=============================================================================
+
+Reference:
+\href{https://jlccnc.com/help/article/sheet-metal-fabrication-guidelines}{JLC CNC
+sheet-metal fabrication guidelines} and
+\href{https://jlccnc.com/blog/sheet-metal-design}{design rules blog}.
+
+\subsection{Process flow (recommended for prototype)}
+
+\begin{center}
+\code{Flat blank DXF/DWG -> laser cut (profile + holes + seam relief) -> roll to cylinder -> deburr -> optional hardware}
+\end{center}
+
+Assembly closure (prototype, per architect response):
+
+\begin{center}
+\code{Roll + hose clamp or seam screw (not production M3 stack-up during gap trials T1-T3)}
+\end{center}
+
+\subsection{JLC rules vs.\ our sleeve}
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \caption{JLC / DFM rules compared to the metal sleeve design.}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\linewidth}{@{}L{0.26\linewidth} L{0.24\linewidth} L{0.26\linewidth} L{0.14\linewidth}@{}}
+    \toprule
+    \textbf{JLC / DFM rule} &
+    \textbf{Typical limit (\SI{1}{mm} sheet)} &
+    \textbf{Our sleeve} &
+    \textbf{Verdict} \\
+    \midrule
+    Sheet thickness supported & \SIrange{0.5}{6}{mm} & \SI{1.0}{mm} & OK \\
+    Materials & Al, SS, carbon steel, copper & 304 SS or 5052 Al & OK \\
+    Minimum hole diameter & $\geq$ material thickness &
+    M3 clearance \SI{3.0}{mm} (\code{HEATER\_CLAMP\_CLEARANCE\_DIAMETER\_MM}) & OK \\
+    Hole edge to bend / edge & $\geq 2 \times$ thickness ($\geq$\SI{2}{mm}) &
+    Corner holes inset \SI{3.5}{mm} from unfolded edges (7 mm pad / 2) & OK \\
+    Minimum inside bend radius &
+    $\approx 1 \times t$ (Al 5052); $\approx 1.5$--$2 \times t$ (304 SS) &
+    Rolled $R \approx \SI{14.9}{mm}$ & OK --- large margin \\
+    Cutting tolerance & $\pm$\SI{0.1}{mm} & ID sensitive to gap trial &
+    Accept with measurement \\
+    Bending / forming tolerance & $\pm$\SI{0.3}{mm} & Affects effective ID/OD &
+    \textbf{Monitor} --- see Section~\ref{sec:risks} \\
+    Bend angle tolerance & \SI{+1.0}{\degree} &
+    Single continuous \SI{360}{\degree} roll (minus gap) & Low sensitivity \\
+    Panel / blank size & Standard sheets $\gg$ \SI{100}{mm} &
+    $\sim$$90 \times 57$~mm blank & OK \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+%=============================================================================
+\section{Why this design is manufacturable at JLC (sheet metal)}
+%=============================================================================
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Geometry class matches JLC capability.} A laser-cut rectangular
+        blank rolled into a small cylinder is a standard sheet-metal prototype,
+        explicitly listed in JLC's rolling/forming scope --- not an exotic
+        process.
+
+  \item \textbf{Blank size is small.} $\sim$$90 \times 57$~mm fits easily within
+        JLC panel limits with room for fixturing tabs if needed.
+
+  \item \textbf{\SI{1}{mm} gauge is in the sweet spot.} Within JLC thickness
+        tables; outer corner radius for \SI{1}{mm} is $\sim$\SI{1.8}{mm} ---
+        irrelevant here because we are roll-forming, not sharp press-brake
+        corners.
+
+  \item \textbf{Seam gap is manufacturing-friendly.} The \SI{5}{mm} gap avoids
+        forcing a closed full-circle roll with zero overlap tolerance. It also
+        matches how we assemble the flex heater (wrap with gap). Variant B (no
+        seam, Design~2) is \textbf{simpler to cut} (no gap kerf) but harder to
+        assemble --- still sheet-metal compatible.
+
+  \item \textbf{Holes are laser-cut before rolling.} Four M3 clearance holes at
+        unfolded corners are compatible with ``hole $\geq$ thickness'' and
+        ``hole $\geq 2 \times t$ from edge'' rules when inset \SI{3.5}{mm}.
+
+  \item \textbf{No deep draw, no closed end.} Open cylindrical band --- no
+        stamping/drawing die, no bottom cap to form.
+
+  \item \textbf{Material choice aligns with rolling.} Architecture already
+        specifies \textbf{304 SS or aluminum sheet} for T1--T3 trials --- both
+        are JLC stock materials.
+
+  \item \textbf{Cost and lead time fit prototype intent.} JLC sheet-metal
+        prototypes are typically quoted in \textbf{2--7 days} for simple parts;
+        our blank is simpler than a multi-bend enclosure.
+
+  \item \textbf{Explicit project plan already assumes this path.} Architect
+        response Round~2 calls for \textbf{laser/waterjet flat pattern $\to$
+        roll $\to$ hose clamp/seam screw} before any production CNC sleeve PO.
+\end{enumerate}
+
+%=============================================================================
+\section{Why it may not be ideal --- risks, limits, and ``not quite press-brake bending''}
+\label{sec:risks}
+%=============================================================================
+
+\subsection{It is not a press-brake ``bent sheet'' part in the usual sense}
+
+If ``sheet metal bending'' is interpreted as \textbf{press-brake folds}
+(flanges, L-brackets, enclosures), this sleeve \textbf{does not use that
+process} for its main shape. It needs \textbf{rolling}. JLC offers both under
+sheet-metal fabrication, but the quote and DFM review must describe a
+\textbf{rolled cylinder}, not a box with bends --- otherwise the vendor may
+mis-classify the job.
+
+\subsection{Effective ID tolerance vs.\ fiber gap (critical)}
+
+The \SI{2.5}{mm} diametral annulus is functionally tight when combined with:
+\begin{itemize}[noitemsep]
+  \item Laser cut tolerance ($\pm$\SI{0.1}{mm})
+  \item Rolling / springback ($\pm$\SI{0.3}{mm} on formed features)
+  \item Material thickness variation
+\end{itemize}
+
+A $\pm$\SI{0.3}{mm} radial error on ID is $\pm$\SI{0.6}{mm} diametral --- a
+large fraction of the fiber volume. This is why we \textbf{do not freeze
+production geometry from the first JLC roll} without T1--T3 trials:
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Gap-trial sleeve prototypes (before production CNC).}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Trial} & \textbf{Diametral extra (mm)} & \textbf{Radial gap/side (mm)} \\
+    \midrule
+    T1 & 1.0 & 0.50 \\
+    T2 & 1.5 & 0.75 \\
+    T3 & 2.5 (current CAD) & 1.25 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Go/no-go:} axial insert $<$ \SI{5}{N}, radial lash $<$ \SI{0.3}{mm}
+P--P, fiber installs without tear, post-heat lash $\Delta < \SI{0.2}{mm}$.
+
+\subsection{Small cylinder diameter}
+
+\textbf{$\sim$\SI{30}{mm} ID} rolled from \textbf{\SI{1}{mm}} sheet is feasible
+but sits on the \textbf{small end} of rolling capacity. Shops may need a mandrel
+close to sleeve ID. Verify with JLC (or alternate vendor) before assuming
+automatic acceptance --- not impossible, but worth an explicit capability check
+on the quote.
+
+\subsection{M3 threads in \SI{1}{mm} wall}
+
+CAD applies \textbf{clearance holes only} on the sleeve
+(\code{apply\_m3\_thread=False}). \textbf{Tapping M3 in \SI{1}{mm} sheet is not
+viable} (insufficient thread engagement). Production intent is
+\textbf{through-clearance in sleeve + threaded partners in thicker
+insulator/heater stack}, or inserts --- do not specify cut threads in the sleeve
+on a JLC sheet-metal order.
+
+\subsection{Seam closure and azimuth datum}
+
+The \SI{5}{mm} gap means the sleeve is \textbf{not a rigid closed ring} until
+clamped. Repeatable azimuth alignment depends on the \textbf{M3 stack}, base
+insulator lock features, and seam position --- not on the rolled metal alone.
+Closed-wrap Design~2 removes the seam cold zone but requires \textbf{top-insert
+cartridge assembly} and a different azimuth keying strategy.
+
+\subsection{Future features not yet in CAD}
+
+Early chat noted a future \textbf{side optical window} and clamp features.
+Adding a large cutout after rolling, or tight window edges near the roll
+direction, increases distortion risk and may violate \textbf{hole/feature-to-bend}
+spacing unless designed on the \textbf{flat pattern} before forming.
+
+\subsection{Material mistakes}
+
+\textbf{6061-T6 aluminum} rolled to $\sim$\SI{15}{mm} inside radius may crack
+despite meeting ``\SI{1}{mm} thickness'' rules. Prefer \textbf{5052-H32} or
+\textbf{304 SS} on JLC orders unless the vendor explicitly approves 6061-T6 for
+this radius.
+
+\subsection{Production path may leave sheet metal after prototype}
+
+Architecture explicitly states \textbf{production sleeve CNC runs only after
+gap-trial sign-off}. JLC sheet metal is the \textbf{learning and thermal-path
+validation} route, not necessarily the high-volume final process. If frozen ID
+tolerance is tighter than rolling reliably holds, expect migration to \textbf{CNC
+tube, turned sleeve, or laser-cut + welded seam} for production.
+
+\subsection{Variant comparison (manufacturing angle)}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{CAD variant comparison --- sheet-metal impact.}
+  \begin{tabularx}{\linewidth}{@{}L{0.28\linewidth} L{0.22\linewidth} Y@{}}
+    \toprule
+    \textbf{Variant} & \textbf{Seam cut} & \textbf{Sheet-metal impact} \\
+    \midrule
+    \textbf{Design 1} (reference) &
+    \SI{5}{mm} sleeve / \SI{8}{mm} heater / \SI{10}{mm} insulator &
+    Standard rolled wrap; seam aids side vial insert \\
+    \textbf{Design 2} (no radial opening) &
+    None &
+    \textbf{Simpler laser profile} (full rectangle); roll to closed ring; vial
+    loads from top \\
+    \textbf{Design 3/4} (adhesive) &
+    Same as 1 / 2 &
+    No M3 holes in sleeve/heater --- \textbf{easier sheet-metal part} (fewer
+    features) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+%=============================================================================
+\section{Recommended submission package for JLC sheet-metal quote}
+%=============================================================================
+
+To avoid misclassification as a ``bent bracket'' and to get a usable prototype:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Flat pattern DXF/DWG} (not only STEP) with:
+  \begin{itemize}[noitemsep]
+    \item Outer rectangle $\approx$ $90.99 \times 56.58$~mm (confirm with Fusion
+          Sheet Metal unfold or computed neutral-axis width)
+    \item \textbf{Four \O\SI{3.0}{mm} holes} at corner positions matching
+          \code{compute\_heater\_layout()} in the CAD script
+    \item Seam: either \SI{5}{mm} gap between edges or two parallel edges
+          separated by gap --- clearly dimensioned
+    \item Grain direction note if using aluminum (optional for prototype)
+  \end{itemize}
+
+  \item \textbf{STEP for reference} (\code{references/Metal\_Sleeve.step} or
+        export from Fusion)
+
+  \item \textbf{Notes block on drawing:}
+  \begin{itemize}[noitemsep]
+    \item Material: \textbf{304 SS \SI{1.0}{mm}} (or 5052-H32 \SI{1.0}{mm})
+    \item Process: \textbf{laser cut + roll to cylinder}, ID \SI{29.754}{mm}
+          target after form
+    \item \textbf{PROTOTYPE ONLY --- SLEEVE\_ID\_EXTRA\_DIAMETRAL\_MM = 2.5}
+    \item Deburr ID bore; no plating required for trial
+    \item \textbf{No tapping} in sleeve; clearance holes only
+  \end{itemize}
+
+  \item \textbf{Quantity:} 3 blanks at IDs corresponding to T1/T2/T3 (adjust
+        flat width by changing developed length / gap --- or roll same blank and
+        shim fiber)
+
+  \item \textbf{Explicitly request rolling} to cylindrical form; state that there
+        are \textbf{no press-brake \SI{90}{\degree} bends}.
+\end{enumerate}
+
+%=============================================================================
+\section{Summary verdict}
+%=============================================================================
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Manufacturability summary.}
+  \begin{tabularx}{\linewidth}{@{}L{0.44\linewidth} Y@{}}
+    \toprule
+    \textbf{Question} & \textbf{Answer} \\
+    \midrule
+    Can JLC sheet-metal fabricate this sleeve? &
+    \textbf{Yes, for prototype quantities}, as a \textbf{laser-cut flat blank +
+    rolled cylinder}. \\
+    Is it a typical ``sheet metal bending'' (press-brake) part? &
+    \textbf{No} --- primary forming is \textbf{rolling}; press-brake rules still
+    apply to hole spacing and bend radius. \\
+    Is the current CAD design DFM-compatible with JLC rules? &
+    \textbf{Mostly yes} --- thickness, hole size, edge distances, and bend radius
+    margin are all acceptable. \\
+    Can we skip straight to production sheet-metal SKU? &
+    \textbf{No} --- ID tolerance, gap trial (T1--T3), and thermal sign-off must
+    precede batch CNC or repeat JLC orders at frozen dimensions. \\
+    Main watch-outs &
+    Small-diameter rolling springback; no M3 taps in \SI{1}{mm} wall; material
+    choice (5052/304); seam vs.\ closed-wrap assembly trade-off. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\medskip
+\noindent\textbf{Bottom line:} The metal sleeve is \textbf{well suited to JLC
+sheet-metal prototyping} when ordered as a \textbf{rolled \SI{1}{mm} cylinder
+blank}, not as a press-brake bent enclosure. The design is
+\textbf{manufacturable} with standard JLC processes, but \textbf{metrology and
+fit trial} --- not the CAD nominal alone --- determine whether the
+\SI{2.5}{mm} fiber annulus survives real rolling tolerances.
+
+%=============================================================================
+\section{References}
+%=============================================================================
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Related project documents and external references.}
+  \begin{tabularx}{\linewidth}{@{}L{0.36\linewidth} Y@{}}
+    \toprule
+    \textbf{Source} & \textbf{Location} \\
+    \midrule
+    CAD script (authoritative geometry) &
+    \code{Temperature-Module_Flexheater_v1/Temperature-Module_Flexheater_v1.py} \\
+    STEP export & \code{references/Metal\_Sleeve.step} \\
+    Gap architecture &
+    \code{Architect-Response/flex-heater-gap-architecture-clarification.md} \\
+    T1--T3 trial plan &
+    \code{Architect-Response/flex-heater-temperature-module-architect-response-round2.md} \S2 \\
+    Variant overview &
+    \code{CAD Designer Agent/flex-heater-design-variants-summary.md} \\
+    JLC sheet-metal guidelines &
+    \url{https://jlccnc.com/help/article/sheet-metal-fabrication-guidelines} \\
+    JLC sheet-metal design blog &
+    \url{https://jlccnc.com/blog/sheet-metal-design} \\
+    Design chat (sleeve origin, seam, holes) &
+    Metal sleeve CAD build (agent transcript) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\medskip
+\noindent\emph{Generated from project CAD constants, architecture/audit documents,
+and design-session history. Recompute flat-pattern width from the CAD script if
+vial dimensions or gap constants change.}
+
+\end{document}

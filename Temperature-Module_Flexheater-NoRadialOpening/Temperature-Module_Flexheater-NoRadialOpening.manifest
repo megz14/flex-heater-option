@@ -1,0 +1,12 @@
+{
+	"autodeskProduct":	"Fusion",
+	"type":	"script",
+	"author":	"Andrew Jamsa",
+	"description":	{
+		"":	"Temperature Module for SDL crystallization platform using flex heater option without radial opening for uniform radial heating of 20 mL vial"
+	},
+	"version":	"",
+	"supportedOS":	"windows|mac",
+	"editEnabled":	true,
+	"iconFilename":	"ScriptIcon.svg"
+}

@@ -1,0 +1,377 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\usepackage{microtype}
+\usepackage{siunitx}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{enumitem}
+
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+
+\newcommand{\code}[1]{{\footnotesize\nolinkurl{#1}}}
+
+\sisetup{detect-all,round-mode=places,round-precision=3}
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black,breaklinks=true}
+\emergencystretch=2em
+
+\title{Temperature Module with Flex Heater\\[0.35em]
+\large Design Documentation --- \code{Temperature-Module_Flexheater_v1}}
+\author{Temperature Module --- Flex Heater Option}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\renewcommand{\abstractname}{About}
+\begin{abstract}
+This document describes the current parametric CAD design implemented in
+\code{Temperature-Module_Flexheater_v1.py} (Fusion~360) and the companion
+\code{Flex heater designs.py} flat-pattern script. The assembly wraps a
+borosilicate glass vial with a metal sleeve, flex heater, side insulator, and
+base insulator. Dimensions are driven by \code{references/vial_dimensions.csv}
+unless noted as placeholders. All linear values are in millimetres.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=============================================================================
+\section{Overview}
+%=============================================================================
+
+\subsection{Purpose}
+
+The temperature module (flex-heater option) provides a cylindrical
+heat-transfer stack around a standard glass vial:
+\begin{enumerate}[noitemsep]
+  \item \textbf{Glass\_Vial} --- measured borosilicate body revolved about $+Z$;
+  \item \textbf{Metal\_Sleeve} --- thin metal annulus with radial seam and clamp holes;
+  \item \textbf{Flex\_Heater} --- Kapton-style heater wrap on sleeve OD;
+  \item \textbf{Side\_Insulator} --- beige annular wrap with wider seam and extra axis holes;
+  \item \textbf{Base\_Insulator} --- \SI{100}{mm} disk, neck collar, vial support, and mounting features.
+\end{enumerate}
+
+Re-running the module script \emph{deletes and rebuilds} these five root components.
+
+\subsection{Repository layout}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Main design artefacts.}
+  \begin{tabularx}{\linewidth}{@{}L{0.44\linewidth} Y@{}}
+    \toprule
+    Path & Role \\
+    \midrule
+    \code{Temperature-Module_Flexheater_v1/} & 3D module CAD script (Fusion entry point) \\
+    \code{Flex heater designs/} & 2D flat-pattern sketches for DXF export \\
+    \code{references/vial_dimensions.csv} & Measured vial dimensions (CAD source of truth) \\
+    \code{references/temperature_module_design.pdf} & This document \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+%=============================================================================
+\section{Conventions}
+%=============================================================================
+
+\begin{itemize}
+  \item \textbf{Units:} millimetres in scripts and CSV; Fusion internal units converted at runtime.
+  \item \textbf{World origin:} vial bottom centre on the \textbf{XY plane}; stack axis \textbf{$+Z$}.
+  \item \textbf{Seam direction:} radial wrap gaps are centred on world \textbf{$-Y$} (flat-sheet seam).
+  \item \textbf{Timeline naming:} features prefixed \texttt{01\_}, \texttt{02\_}, \ldots\ in build order.
+  \item \textbf{Parametric input:} \code{load_vial_dims_mm()} reads CSV; embedded fallbacks mirror \code{value_cad}.
+\end{itemize}
+
+%=============================================================================
+\section{Reference vial (glass body)}
+%=============================================================================
+
+Primary dimensions from \code{vial_dimensions.csv} (average of five measured vials):
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Key vial parameters used by the module.}
+  \begin{tabularx}{\linewidth}{@{}L{0.34\linewidth} Y r@{}}
+    \toprule
+    Parameter & Description & {Value} \\
+    \midrule
+    \code{od_glass_body} & Cylindrical body OD & \SI{27.254}{mm} \\
+    \code{height_body_no_neck} & Body height (no neck) & \SI{59.562}{mm} \\
+    \code{height_total_with_neck} & Overall height & \SI{70.036}{mm} \\
+    \code{id_vial_opening} & Mouth ID & \SI{16.824}{mm} \\
+    \code{top_rim_od} & Top rim OD & \SI{21.572}{mm} \\
+    \code{height_neck} & Neck / shoulder height & \SI{10.474}{mm} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The glass vial is a revolved hollow profile in the \code{Glass_Vial} component (light blue glass appearance). Bottom glass thickness uses placeholder \code{BOTTOM_GLASS_THICKNESS_MM} $= \SI{1.2}{mm}$ pending measurement.
+
+%=============================================================================
+\section{Assembly stack (vertical)}
+%=============================================================================
+
+The stack is built along $+Z$ from the base insulator upward. The vial bottom sits at
+$Z=0$ on the XY plane. The base insulator top face is at $Z=\SI{-2}{mm}$; the metal
+sleeve extends \SI{2}{mm} below the plane to meet it. The flex heater covers the lower
+75\% of the glass body height; the metal sleeve and side insulator extend to 85\% of
+body height.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\linewidth]{front-inspection.png}
+  \caption{Assembly stack (vertical): Fusion~360 front inspection view of the module cross-section (glass vial, metal sleeve, flex heater, side insulator, and base insulator).}
+  \label{fig:assembly-stack}
+\end{figure}
+
+%=============================================================================
+\section{Radial build-up}
+%=============================================================================
+
+All annular parts are concentric about $+Z$. Computed radii for the default vial:
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Derived radii (default vial, mm).}
+  \begin{tabularx}{\linewidth}{@{}l rr Y@{}}
+    \toprule
+    Component & $r_\mathrm{in}$ & $r_\mathrm{out}$ & Rule \\
+    \midrule
+    Metal sleeve & 14.877 & 15.877 & ID $= D_b + 2.5$; wall $= \SI{1}{mm}$ \\
+    Flex heater & 15.877 & 16.877 & Inner $=$ sleeve OD; thickness $= \SI{1}{mm}$ \\
+    Side insulator & 18.127 & 23.127 & ID gap $= \SI{2.5}{mm}$ diametral; wall $= \SI{5}{mm}$ \\
+    Base neck collar & 23.627 & 28.627 & ID $=$ side insulator OD $+ \SI{1}{mm}$ \\
+    Base centre hole & --- & 12.477 & OD $= D_b - \SI{2.3}{mm}$ \\
+    Base disk OD & --- & 50.000 & Fixed \SI{100}{mm} diameter \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\noindent where $D_b = \text{\code{od_glass_body}}$.
+
+%=============================================================================
+\section{Component descriptions}
+%=============================================================================
+
+\subsection{Metal sleeve (\code{Metal_Sleeve})}
+
+\begin{itemize}
+  \item \textbf{Height:} $0.85 \times H_\mathrm{body} = \SI{50.628}{mm}$ above $Z=0$, plus \SI{2}{mm} extension to $Z=\SI{-2}{mm}$.
+  \item \textbf{Radial seam:} \SI{3}{mm} arc at mid-wall (\code{METAL_SLEEVE_GAP_WIDTH_MM}).
+  \item \textbf{Clamp holes:} four M4 clearance holes ($\O\,\SI{4.0}{mm}$), positions from flex-heater wrap layout (\SI{5}{mm} seam), through sleeve wall at mid-wall radius.
+\end{itemize}
+
+\subsection{Flex heater (\code{Flex_Heater})}
+
+\begin{itemize}
+  \item \textbf{Height:} $0.75 \times H_\mathrm{body} = \SI{44.671}{mm}$ (leaves 10\% of sleeve exposed above heater when sleeve is 85\% of body).
+  \item \textbf{Radial seam:} \SI{5}{mm} arc at mid-wall (\code{FLEX_HEATER_GAP_WIDTH_MM}).
+  \item \textbf{Unfolded flat size:} $\approx \SI{94.91}{mm} \times \SI{44.67}{mm}$ (see Section~\ref{sec:flat} and \code{flex_heater_unfold_width.pdf}).
+  \item \textbf{Appearance:} Kapton amber RGB (204, 119, 34).
+  \item \textbf{Clamp holes:} same four M4 positions as layout; holes cut through heater wall at mid-wall.
+\end{itemize}
+
+\subsection{Side insulator (\code{Side_Insulator})}
+
+\begin{itemize}
+  \item \textbf{Height:} full sleeve span, $Z=\SI{-2}{mm}$ to $Z=\SI{50.628}{mm}$ (\SI{52.628}{mm} total).
+  \item \textbf{Radial seam:} \SI{10}{mm} at mid-wall (wider for assembly access).
+  \item \textbf{Appearance:} beige RGB (222, 196, 168).
+  \item \textbf{M4 clamp holes:} four holes, same azimuth/Z as heater layout, through insulator wall.
+  \item \textbf{Axis holes (insulator only):} three additional M4 holes at world $+Y$, $+X$, $-X$; bottom-row $Z$ matches lower M4 row ($Z = \SI{5}{mm}$ inset from bottom of heater height --- see layout).
+\end{itemize}
+
+\subsection{Base insulator (\code{Base_Insulator})}
+
+\begin{itemize}
+  \item \textbf{Disk:} OD \SI{100}{mm}, height \SI{11}{mm}; top face at $Z=\SI{-2}{mm}$, extruded $-Z$.
+  \item \textbf{Centre hole:} OD $= D_b - \SI{2.3}{mm} = \SI{24.954}{mm}$.
+  \item \textbf{Peripheral features:} six $\O\,\SI{5}{mm}$ through-holes on a mid-radius ring; six $\O\,\SI{9}{mm}$ pockets, \SI{6}{mm} deep, same ring.
+  \item \textbf{Insulator neck:} \SI{15}{mm} tall collar (+Z from base top); ID $=$ side insulator OD $+ \SI{1}{mm}$; \SI{10}{mm} radial seam on neck aligned to wrap insulator.
+  \item \textbf{Neck holes:} five through-holes mirroring bottom insulator row --- two M4 (seam-side and far-side azimuths) plus three axis holes.
+  \item \textbf{Vial neck:} short \SI{2}{mm} centre collar (+Z) to support glass; \SI{1}{mm} wall.
+  \item \textbf{Bottom pocket:} \SI{8}{mm} deep from bottom face; diameter $=$ insulator neck OD.
+\end{itemize}
+
+%=============================================================================
+\section{Radial seam gaps}
+%=============================================================================
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Radial opening gaps (arc length at component mid-wall, centred on $-Y$).}
+  \begin{tabularx}{\linewidth}{@{}l L{0.48\linewidth} r@{}}
+    \toprule
+    Component & Constant & Gap \\
+    \midrule
+    Metal sleeve & \code{METAL_SLEEVE_GAP_WIDTH_MM} & \SI{3.0}{mm} \\
+    Flex heater & \code{FLEX_HEATER_GAP_WIDTH_MM} & \SI{5.0}{mm} \\
+    Side insulator & \code{INSULATOR_GAP_WIDTH_MM} & \SI{10.0}{mm} \\
+    Base insulator neck & \code{INSULATOR_GAP_WIDTH_MM} & \SI{10.0}{mm} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\noindent\textbf{Important:} M4 clamp hole azimuths follow the \textbf{flex heater} (\SI{5}{mm}) wrap layout on all components, even where the physical seam cut differs (e.g.\ \SI{3}{mm} on the metal sleeve).
+
+%=============================================================================
+\section{M4 clamp hole layout}
+%=============================================================================
+
+\subsection{Flat-pattern corners}
+
+The flex heater unwraps to a rectangle of width $W$ and height $H_h$. Four corner pads (\SI{10}{mm} square) sit at the corners; M4 hole centres are inset \SI{5}{mm} from each edge (centre of pad):
+
+\begin{align}
+  W &= \pi D_{i} - g \,\frac{r_i}{r_\mathrm{mid}},
+  &
+  H_h &= 0.75 \times H_\mathrm{body},
+  \notag\\[4pt]
+  D_i &= 2 r_i,\quad r_i = r_\mathrm{sleeve,out},
+  &
+  g &= \SI{5}{mm}\ \text{(\code{FLEX\_HEATER\_GAP\_WIDTH\_MM})}.
+  \notag
+\end{align}
+
+Default vial: $W \approx \SI{94.91}{mm}$, $H_h \approx \SI{44.67}{mm}$.
+
+%=============================================================================
+\section{Flex heater flat-pattern designs}
+\label{sec:flat}
+%=============================================================================
+
+Script \code{Flex heater designs.py} generates \emph{one} 2D sketch per run. Set \code{FLAT_PATTERN_DESIGN} to 1, 2, or 3:
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Flat-pattern design variants.}
+  \begin{tabularx}{\linewidth}{@{}c L{0.42\linewidth} Y@{}}
+    \toprule
+    ID & Lead solder tab (\SI{10}{mm} $\times$ \SI{10}{mm}, mid-height, left) & Corner pads \& M4 holes \\
+    \midrule
+    1 & Outside left edge ($X < 0$) & Yes \\
+    2 & Inside left edge ($0 \ldots \SI{10}{mm}$) & Yes \\
+    3 & Inside left edge & No \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Sketches include overall dimensions, annotations, and optional DXF export. Dimensions match the 3D flex heater wrap (same constants and CSV). See \href{flex_heater_unfold_width.pdf}{flex\_heater\_unfold\_width.pdf} for width derivation.
+
+%=============================================================================
+\section{Design constants reference}
+%=============================================================================
+
+\begin{small}
+\begin{longtable}{@{}L{0.46\linewidth}rL{0.36\linewidth}@{}}
+  \caption{Module script constants (\code{Temperature-Module_Flexheater_v1.py}).} \\
+  \toprule
+  Constant & Value & Notes \\
+  \midrule
+  \endfirsthead
+  \multicolumn{3}{l}{\textit{(continued)}} \\
+  \toprule
+  Constant & Value & Notes \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \code{SLEEVE_ID_EXTRA_DIAMETRAL_MM} & 2.5 & Glass/heater sheet clearance \\
+  \code{SLEEVE_WALL_THICKNESS_RADIAL_MM} & 1.0 & Metal sleeve wall \\
+  \code{SLEEVE_HEIGHT_BODY_FRACTION} & 0.85 & Sleeve height fraction \\
+  \code{SLEEVE_BOTTOM_EXTENSION_MM} & 2.0 & Below XY plane \\
+  \code{FLEX_HEATER_THICKNESS_RADIAL_MM} & 1.0 & Heater wall \\
+  \code{FLEX_HEATER_HEIGHT_BODY_FRACTION} & 0.75 & Heater height fraction \\
+  \code{FLEX_HEATER_GAP_WIDTH_MM} & 5.0 & Heater seam; hole layout \\
+  \code{METAL_SLEEVE_GAP_WIDTH_MM} & 3.0 & Sleeve seam cut only \\
+  \code{INSULATOR_GAP_WIDTH_MM} & 10.0 & Wrap insulator seam \\
+  \code{INSULATOR_ID_EXTRA_DIAMETRAL_MM} & 2.5 & Heater-to-insulator gap \\
+  \code{INSULATOR_WALL_THICKNESS_RADIAL_MM} & 5.0 & Insulator wall \\
+  \code{BASE_INSULATOR_OD_MM} & 100.0 & Base disk diameter \\
+  \code{BASE_INSULATOR_HEIGHT_MM} & 11.0 & Base disk thickness \\
+  \code{BASE_INSULATOR_HOLE_OD_REDUCTION_MM} & 2.3 & Centre hole vs glass OD \\
+  \code{BASE_INSULATOR_NECK_RELAX_GAP_DIAMETRAL_MM} & 1.0 & Neck ID clearance \\
+  \code{BASE_INSULATOR_NECK_WALL_THICKNESS_RADIAL_MM} & 5.0 & Neck wall \\
+  \code{BASE_INSULATOR_NECK_HEIGHT_MM} & 15.0 & Neck collar height \\
+  \code{BASE_INSULATOR_PERIPHERAL_HOLE_COUNT} & 6 & Through base disk \\
+  \code{BASE_INSULATOR_PERIPHERAL_HOLE_DIAMETER_MM} & 5.0 & Peripheral holes \\
+  \code{BASE_INSULATOR_PERIPHERAL_POCKET_DIAMETER_MM} & 9.0 & Counterbore pockets \\
+  \code{BASE_INSULATOR_PERIPHERAL_POCKET_DEPTH_MM} & 6.0 & Pocket depth \\
+  \code{BASE_INSULATOR_VIAL_NECK_WALL_THICKNESS_RADIAL_MM} & 1.0 & Vial support collar \\
+  \code{BASE_INSULATOR_BOTTOM_POCKET_DEPTH_MM} & 8.0 & From bottom face \\
+  \code{M4_CLAMP_CORNER_INSET_MM} & 5.0 & Hole inset in flat pattern \\
+  \code{M4_CLEARANCE_DIAMETER_MM} & 4.0 & All M4 holes \\
+  \code{BOTTOM_GLASS_THICKNESS_MM} & 1.2 & Placeholder \\
+\end{longtable}
+\end{small}
+
+%=============================================================================
+\section{Running the scripts}
+%=============================================================================
+
+\subsection{3D module (\code{Temperature-Module_Flexheater_v1})}
+
+\begin{enumerate}
+  \item Open or create a HYBRID design in Fusion~360.
+  \item Run script \code{Temperature-Module_Flexheater_v1.py}.
+  \item Five components are created/replaced.
+\end{enumerate}
+
+\subsection{Flat pattern (\code{Flex heater designs})}
+
+\begin{enumerate}
+  \item Set \code{FLAT_PATTERN_DESIGN} $= 1$, 2, or 3 at top of script.
+  \item Run script; component \code{Flex_Heater_FlatPattern} is created/replaced.
+  \item Right-click sketch $\rightarrow$ Save As DXF, or set \code{AUTO_EXPORT_DXF_PATH}.
+\end{enumerate}
+
+%=============================================================================
+\section{Derived summary (default vial)}
+%=============================================================================
+
+\begin{table}[h]
+  \centering
+  \caption{Key computed values for \code{od_glass_body}$=\SI{27.254}{mm}$.}
+  \begin{tabular}{@{}lr@{}}
+    \toprule
+    Quantity & Value \\
+    \midrule
+    Sleeve height (above $Z=0$) & \SI{50.628}{mm} \\
+    Flex heater height & \SI{44.671}{mm} \\
+    Side insulator height & \SI{52.628}{mm} \\
+    Unfolded heater width $W$ & \SI{94.911}{mm} \\
+    Peripheral hole ring radius & $\approx \SI{39.44}{mm}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%=============================================================================
+\section{Related documents}
+%=============================================================================
+
+\begin{itemize}
+  \item \textbf{flex\_heater\_unfold\_width.pdf} --- mathematical derivation of $W$;
+  \item \textbf{vial\_dimensions.csv} --- measurement spreadsheet and CAD policy;
+  \item Fusion scripts --- authoritative geometry; this PDF is generated from script constants at time of build.
+\end{itemize}
+
+\end{document}

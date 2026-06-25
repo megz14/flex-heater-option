@@ -1,0 +1,31 @@
+section,parameter_id,parameter_name,value_cad,trial_1_mm,trial_2_mm,trial_3_mm,trial_4_mm,trial_5_mm,avg_mm,stdev_mm,unit,status,notes
+metadata,document_id,Document identifier,SDL_ModuleC_FlexHeater_v1_vial_dimensions,,,,,,,,,active,Reference dimensions for glass vial CAD and PDF reports
+metadata,document_version,Document version,1.0,,,,,,,,,active,
+metadata,design_file,Parent Fusion design,SDL_ModuleC_FlexHeater_Hybrid_v1,,,,,,,,,active,Parametric CAD script: Temperature-Module_Flexheater_v1
+metadata,units,Linear units,,,,,,,,,mm,active,All dimensional parameters in millimetres unless noted
+metadata,sample_count,Number of measured vials,,,,,,,,,5,active,Five independent vials measured per dimensional row
+metadata,cad_value_policy,CAD reference value rule,,,,,,,,,avg,active,value_cad (mm) rounded to 2 decimal places for parametric CAD; trial columns retain raw measurements in mm
+metadata,measurement_method,Measurement method,,,,,,,,,manual caliper,active,Spreadsheet source; update if method changes
+metadata,material_body,Vial body material,,,,,,,,,borosilicate glass,active,Transparent appearance in CAD (e.g. light blue glass)
+metadata,material_cap_head,Cap / docking head material,PEEK,,,,,,,,,active,Alternative: 316 stainless steel
+dimension,od_vial_mouth_thread,OD of vial mouth / thread finish,23.46,23.40,23.42,23.45,23.56,23.45,23.456,0.061887,mm,active,Feature averaged across 5 different vials; thread finish likely 22-400 or 24-400 (confirm with cap trial)
+dimension,id_vial_opening,ID of vial opening,16.82,16.80,16.82,16.81,16.86,16.83,16.824,0.023022,mm,active,Inner bore at mouth opening
+dimension,od_glass_body,OD of glass body,27.25,27.21,27.25,27.34,27.17,27.30,27.254,0.068044,mm,active,Main cylindrical body outside diameter
+dimension,height_body_no_neck,Vial height (no neck),59.56,59.66,59.32,59.24,59.79,59.80,59.562,0.264802,mm,active,Cylindrical body height from bottom to shoulder
+dimension,height_total_with_neck,Vial height (with neck),70.04,70.28,69.91,69.93,70.10,69.96,70.036,0.155336,mm,active,Overall outside height
+dimension,height_neck,Neck height,10.47,10.62,10.59,10.69,10.31,10.16,10.474,0.227442,mm,active,Shoulder height same as neck height per spreadsheet note
+dimension,rim_thickness,Rim thickness (radial wall),2.37,2.35,2.42,2.39,2.36,2.35,2.374,0.030496,mm,active,Equals (top_rim_od - id_vial_opening) / 2 at mouth
+dimension,top_rim_od,Top rim OD,21.57,21.62,21.42,21.54,21.64,21.64,21.572,0.094446,mm,active,Outside diameter at top rim / lip
+spec,thread_finish,Thread finish spec,,,,,,,,,22-400 (likely),active,Alternative candidate: 24-400; verify with cap fit
+spec,rim_flatness,Rim flatness,flat,,,,,,,,,active,Top sealing surface profile
+spec,top_rim_id,Top rim ID,16.82,,,,,,,,,mm,active,Matches id_vial_opening (avg)
+spec,total_height,Total height (explicit),70.04,,,,,,,,,mm,active,Redundant check: equals height_total_with_neck avg
+spec,shoulder_height,Shoulder height,10.47,,,,,,,,,mm,active,Same as height_neck per spreadsheet
+derived,body_radius,Body outside radius,13.63,,,,,,,13.627,,mm,active,od_glass_body / 2; for revolve CAD
+derived,opening_radius,Opening inside radius,8.41,,,,,,,8.412,,mm,active,id_vial_opening / 2; for revolve CAD
+derived,top_rim_radius,Top rim outside radius,10.79,,,,,,,10.786,,mm,active,top_rim_od / 2; for revolve CAD
+derived,mouth_thread_radius,Mouth / thread outside radius,11.73,,,,,,,11.728,,mm,active,od_vial_mouth_thread / 2; for revolve CAD
+tbd,max_fill_volume,Maximum fill volume,,,,,,,,,,tbd,To be determined from liquid level study
+tbd,expected_headspace_volume,Expected headspace volume,,,,,,,,,,tbd,To be determined from sealed-cap / docking study
+deprecated,shoulder_geometry,Shoulder geometry,,,,,,,,,,deprecated,Struck through in source spreadsheet
+deprecated,neck_od,Neck OD,,,,,,,,,,deprecated,Struck through in source spreadsheet; marked done

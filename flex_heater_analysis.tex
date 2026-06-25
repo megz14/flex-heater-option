@@ -1,0 +1,393 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{enumitem}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{siunitx}
+\sisetup{detect-all}
+\usepackage{currfile}
+
+\newcommand{\fig}[1]{\currfiledir #1}
+
+\title{Flex Heater Thermal Module --- Feasibility Analysis\\
+\large Side-Wall Heating via Flex Heater + Metal Sleeve\\
+\small Automated Hybrid Crystallization Platform (SDL)}
+\author{Andrew}
+\date{\today}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!70!black,
+  urlcolor=blue!70!black,
+  citecolor=blue!70!black
+}
+
+\setlist[itemize]{noitemsep, topsep=2pt}
+\setlist[enumerate]{noitemsep, topsep=2pt}
+
+\newcommand{\SDL}{\textsc{sdl}}
+
+\begin{document}
+\maketitle
+
+%=============================================================================
+\section{Problem definition}
+%=============================================================================
+
+\subsection{What the module must do}
+
+\begin{itemize}
+  \item \textbf{Output:} regulate sample temperature and log \texttt{T\_process\_C}.
+  \item \textbf{Constraint:} a camera under the vial must image crystals through the \textbf{glass bottom}---no opaque heater or puck in that optical path.
+  \item \textbf{Input:} mains power, PID control, Pt100 in the liquid.
+  \item \textbf{Environment:} hood solvents; long holds for crystallization.
+  \textbf{Process limit:} vial contents $\leq 150\,^\circ\mathrm{C}$.
+  \textbf{Heater order (JLCPCB):} flex heater specified at 250\,°C max rating---headroom above process, not the intended run temperature.
+\end{itemize}
+
+Heat must therefore enter via the \textbf{side wall}: flex heater $\rightarrow$ metal sleeve $\rightarrow$ glass $\rightarrow$ liquid.
+
+%=============================================================================
+\section{Functional decomposition}
+%=============================================================================
+
+The temperature module is broken into sub-functions before parts are chosen. Each row maps to one embodied module in Section~\ref{sec:embodiment}.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Primary functions and module assignment.}
+\label{tab:decomp}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}X@{}}
+  \toprule
+  \textbf{Function} & \textbf{Module} & \textbf{Role} \\
+  \midrule
+  Support vial and sleeve & PETG cradle + side insulator flange & Carry load; vial Z seat on insulator neck; optional base disk \\
+  Apply heat to sample & Flex heater + metal sleeve & Side-wall thermal source \\
+  Couple heat into glass & Sleeve bore + woven fiber & Compliant annulus (\SI{2.5}{mm} diametral volume) \\
+  Isolate and protect & Side insulator (beige) & Electrical cover; limits glare into camera \\
+  Measure temperature & Pt100 in liquid & Process variable at growth zone \\
+  Control and limit power & PID controller, E-stop, OT relay & Safe closed-loop heating \\
+  Preserve bottom view & Open sleeve bottom + clear base & Optical path for camera \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+%=============================================================================
+\section{Concept selection}
+%=============================================================================
+
+\subsection{Heat-path alternatives}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Heat-path concepts (+ better than datum, S same, $-$ worse, N excluded).}
+\label{tab:heatpath}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}p{1.5cm} >{\raggedright\arraybackslash}X@{}}
+  \toprule
+  \textbf{Geometry} & \textbf{vs.\ oil bath} & \textbf{Rationale} \\
+  \midrule
+  Annular side-wall coupling (this design) & S / + & Keeps bottom clear; compact; trades thermal mass for footprint \\
+  Side-wall partial immersion (oil bath) & Datum & Good uniformity and damping; stirrer and bath mass \\
+  Bottom-contact hotplate/Peltier & N & Blocks camera; fails hard constraint \\
+  Full immersion & N & Headspace and optics risk \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+Bottom-view imaging is a hard constraint: concepts that block the vial bottom are eliminated before scoring, and Table~\ref{tab:heatpath} compares the surviving heat paths against the oil bath as the thermal benchmark.
+Bottom-contact hotplate and Peltier are ruled out because they block the camera path.
+The oil bath meets imaging and thermal needs but is bulky for the module envelope.
+The flex heater on a metal sleeve is therefore the chosen concept: side-wall heating that keeps the glass bottom clear while fitting a compact footprint, with hold and overshoot performance to be proven on the bench.
+
+%=============================================================================
+\section{Embodiment: thermal stack}
+\label{sec:embodiment}
+%=============================================================================
+
+\begin{itemize}
+  \item \textbf{85\% sleeve height} ($\sim$50.6\,mm band from $Z=-2$\,mm on a 59.6\,mm body): couples heat through the wall band that includes the imaged liquid zone while leaving headspace open.
+  \item \textbf{75\% heater height} on the sleeve OD: upper sleeve band remains exposed for clamping or adhesive bands.
+  \item \textbf{Sleeve ID} $=$ glass OD $+$ \textbf{2.5\,mm} diametral: volume for woven fiber thermal interface.
+  \item \textbf{Radial seam openings} (designs 1 \& 3 only): centred on world $-Y$; widths \SI{5}{mm} / \SI{8}{mm} / \SI{10}{mm} on sleeve / heater / insulator.
+  \item \textbf{Continuous wrap} (designs 2 \& 4): no seam cuts---full $360^\circ$ band for symmetric circumferential heating.
+  \item \textbf{Vial OD 27.25\,mm} (measured): size sleeve bore and heater unfold from \path{vial_dimensions.csv}.
+\end{itemize}
+
+%=============================================================================
+\section{Flex Heater Option --- four CAD design variants}
+\label{sec:variants}
+%=============================================================================
+
+Four parametric scripts implement the same coaxial stack with two independent choices:
+\textbf{(A)} heater retention --- M3 screw clamp vs.\ adhesive bands;
+\textbf{(B)} wrap geometry --- radial seam cuts vs.\ continuous rings (no radial opening).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Flex Heater Option --- CAD variant overview.}
+\label{tab:variant-overview}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}c >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{1.35cm} c c >{\raggedright\arraybackslash}p{2.6cm}@{}}
+  \toprule
+  \textbf{ID} & \textbf{Fusion script} & \textbf{Retention} & \textbf{Seams} & \textbf{M4 holes} & \textbf{Role} \\
+  \midrule
+  1 & Flexheater v1 & M3 $\times$4 & Yes & 3 & Reference; wrap assembly \\
+  2 & No radial opening & M3 $\times$4 & No & 4 & Symmetric band \\
+  3 & Adhesive based & Bands & Yes & 3 & Low film clamp load \\
+  4 & Adhesive, no opening & Bands & No & 4 & Continuous wrap \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.46\textwidth}
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{\fig{figures/Screw-clamping.png}}
+    \caption{Design 1 --- M3 clamp, radial seams.}
+    \label{fig:design1}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{\fig{figures/Screw-clamping_NoRadialOpening.png}}
+    \caption{Design 2 --- M3 clamp, no radial opening.}
+    \label{fig:design2}
+  \end{subfigure}
+
+  \vspace{0.2em}
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{\fig{figures/Adhesive-clamping.png}}
+    \caption{Design 3 --- adhesive bands, radial seams.}
+    \label{fig:design3}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{\fig{figures/Adhesive-clamping_NoRadialOpening.png}}
+    \caption{Design 4 --- adhesive bands, no radial opening.}
+    \label{fig:design4}
+  \end{subfigure}
+\end{minipage}
+\caption{Fusion home views of the four Flex Heater Option embodiments (glass vial, metal sleeve, flex heater, side insulator).}
+\label{fig:variants-home}
+\end{figure}
+
+\subsection{Design 1 --- screw clamp with radial seams (reference)}
+
+Circumferential gap cuts at world $-Y$ allow the flat heater pattern to be wrapped and clamped with four \textbf{M3} screws (\SI{7}{mm} pads, \SI{3.5}{mm} inset).
+Seam arc widths: metal sleeve \SI{5}{mm}, flex heater \SI{8}{mm}, side insulator \SI{10}{mm}.
+Three M4 axis holes on the insulator bottom flange avoid the seam side ($-Y$).
+Use when side access for vial insert and wrap assembly is required.
+
+\subsection{Design 2 --- screw clamp, continuous wrap}
+
+Same M3 retention as design~1, but \textbf{no radial gap cuts} on sleeve, heater, or insulator---continuous $360^\circ$ rings.
+\textbf{Production rationale:} eliminates seam cold zones and azimuthal heat-flux asymmetry; vial loads axially into the cartridge.
+Centre of the bottom PAT ROI tends cooler than near-wall liquid---favouring centre-field nucleation over edge growth.
+
+\subsection{Designs 3 \& 4 --- adhesive retention}
+
+No M3 holes through the heater film.
+\textbf{Heater\_Adhesive} bands (\SI{0.5}{mm} overlap onto Kapton) at the bottom and top of the heater span hold the film on the sleeve OD.
+Design~3 keeps radial seams (design~1 widths); design~4 combines adhesive retention with the continuous wrap of design~2.
+Preferred when screw-through-film creep and pad delamination are the dominant risk (long holds at 40--60\,°C).
+
+\subsection{Axial section (design 4)}
+
+Figure~\ref{fig:xz-inspection} shows an $XZ$ inspection view of design~4: adhesive bands, continuous heater ring, side-insulator flange and vial neck collar, and open glass bottom at $Z=0$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{\fig{figures/AdhesiveBased_NoRadialOpening_XZ-Inspection.png}}
+\caption{Axial ($XZ$) section --- design~4 (adhesive retention, no radial opening). Heater span from sleeve base ($Z=-2$\,mm) to 75\% body height; vial bottom remains the imaging plane.}
+\label{fig:xz-inspection}
+\end{figure}
+
+\subsection{Order strategy --- designs 1 and 4}
+
+The four CAD variants form a $2 \times 2$ matrix: retention (M3 screws vs.\ adhesive bands) and wrap geometry (radial seams vs.\ continuous ring).
+Designs~1 and~4 sit at \textbf{opposite corners} of that matrix (Table~\ref{tab:variant-overview}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Feature contrast between the two variants on order.}
+\label{tab:order-ab}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+  \toprule
+  \textbf{Feature} & \textbf{Design 1} & \textbf{Design 4} \\
+  \midrule
+  Heater retention & M3 through film & Adhesive bands only \\
+  Radial seam cuts & Yes (5 / 8 / 10\,mm) & No (continuous wrap) \\
+  Vial load path & Side opening / wrap assembly & Axial drop-in cartridge \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+Fabricate \textbf{designs~1 and~4 only} on one heater and sleeve PO.
+Together they exercise \textbf{every independent feature axis} in contrasting form: each option appears once with that feature enabled (design~1: seams + screws) and once with it replaced by the alternative (design~4: continuous wrap + adhesive).
+Designs~2 and~3 are deliberate hybrids (one axis changed, one held); they add PO cost but do not widen the feature span beyond what the 1\,vs.\,4 comparison already covers.
+
+\textbf{What the bench learns from one A/B cycle:}
+\begin{itemize}
+  \item \textbf{Thermal uniformity} --- seam cold zone and azimuthal bias (design~1) vs.\ symmetric wall heating (design~4).
+  \item \textbf{Mechanical stability} --- M3 corner-pad creep and torque sensitivity (design~1) vs.\ film held only at band edges (design~4).
+  \item \textbf{Crystallization morphology} --- edge-biased nucleation near the seam (design~1) vs.\ centre-field nucleation in the PAT ROI (design~4).
+  \item \textbf{Assembly and DFA} --- wrap-and-clamp with side access (design~1) vs.\ pre-built cartridge and top insert (design~4).
+\end{itemize}
+
+If design~4 wins on the metrics that matter for SDL, freeze design~4 for production.
+If results are mixed, the gap points to which axis drove the difference (retention vs.\ wrap) and whether a follow-on build of design~2 or~3 is justified.
+Either way, two variants are sufficient to bracket module behaviour before committing to batch CNC or SDL-primary runs.
+
+\subsection{Shared CAD constants (all designs)}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Key dimensions shared across all four scripts (default vial CSV).}
+\label{tab:cad-constants}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.6cm} r >{\raggedright\arraybackslash}X@{}}
+  \toprule
+  \textbf{Parameter} & \textbf{mm} & \textbf{Notes} \\
+  \midrule
+  Glass body OD & 27.254 & \path{vial_dimensions.csv} \\
+  Sleeve ID extra (diametral) & 2.5 & Fiber annulus \\
+  Sleeve wall / heater thickness & 1.0 & Radial \\
+  Sleeve height fraction & 0.85 & From $Z=-2$ \\
+  Heater height fraction & 0.75 & On sleeve OD \\
+  Sleeve base $Z$ & $-2.0$ & Meets insulator flange \\
+  Insulator flange floor $Z$ & $-7.0$ & \SI{5}{mm} flange depth \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+%=============================================================================
+\section{Attachment method}
+\label{sec:attach}
+%=============================================================================
+
+\subsection{Primary: M3 screw stack (designs 1 \& 2)}
+\label{sec:attach-screw}
+
+M3 screws through aligned holes in side insulator, flex heater, and metal sleeve clamp the thermal stack (four corners, \SI{7}{mm} pads).
+Washers under the screw head limit crushing of the heater film.
+Hole pattern follows the unfolded flex-heater layout; layers register on the same clearance holes (poka-yoke alignment).
+Torque must stay within vendor limits for \SI{1}{mm} PI/silicone film (order of magnitude \SI{0.15}{}--\SI{0.35}{N\,m}).
+This is preferred over adhesive alone for production when thermal cycling and heater swap are required.
+
+\subsection{Adhesive bands (designs 3 \& 4)}
+
+Heater film is retained by annular adhesive bands at the bottom and top of the heated span (${\sim}5\%$ of body height each), modelled as a separate \texttt{Heater\_Adhesive} component in CAD.
+No screws pierce the Kapton trace.
+Suitable for long holds where film creep under corner pads is a concern; production runs should still include heat-path monitoring per \path{Architect-Response/datum-chain-and-fault-matrix.md}.
+
+%=============================================================================
+\section{Requirements trace and open gaps}
+\label{sec:requirements}
+%=============================================================================
+
+Requirements split into \textbf{thermal/control} and \textbf{mechanical/placement}.
+Status: \textbf{Met}, \textbf{Partial}, or \textbf{Not met}.
+Items marked Partial need bench proof---CAD alone does not close them.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Requirements still \emph{Partial} at embodiment stage.}
+\label{tab:gaps}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{1.4cm} >{\raggedright\arraybackslash}X@{}}
+  \toprule
+  \textbf{Requirement} & \textbf{Status} & \textbf{Why partial / what verifies it} \\
+  \midrule
+  $T$ at imaged bottom zone & Partial &
+  Needs Pt100 in liquid, not on sleeve metal. \\
+  Ramp rate 0.1--5\,°C/min & Partial &
+  Heat-up OK; no active cool-down below ambient. \\
+  Hold stability / overshoot & Partial &
+  Low thermal mass $\Rightarrow$ fast response but overshoot risk; tune PID. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent\textbf{Met by conventional stack:} process logging, range up to 150\,°C (vial contents), clear glass bottom, low vibration, and safety hardware---PID controller with fused heater output, E-stop ($< 2$\,s cut-off), and hardware overtemperature relay in series with the heater supply (set below 150\,°C process limit).
+
+\subsection{Electrical and logging}
+
+A bench PID temperature controller reads the liquid Pt100 and switches heater power through its own relay output---no separate solid-state relay module is required unless the SDL stack provides software PWM from a microcontroller.
+
+Log \texttt{T\_process\_C}, setpoint, mode, ramp, heater on/off state, and alarms.
+\textbf{Logging rate:} parent SDL specs call for $\geq 1$\,Hz on process variables.
+Crystallization ramps are slow (0.1--5\,°C/min) and holds last hours, so 1\,Hz is enough to reconstruct ramps, catch overshoot, and align temperature with image timestamps; the PID loop itself runs faster inside the controller.
+Logging faster than 1\,Hz is optional and mainly useful if the SDL orchestration layer samples all modules in lockstep.
+
+%=============================================================================
+\section{Flex heater temperature sensing}
+\label{sec:heater-temp}
+%=============================================================================
+
+\subsection{Current concern}
+
+The closed loop today is built around \textbf{liquid} temperature: a Pt100 in the solution drives the PID and defines \texttt{T\_process\_C}.
+That answers ``what is the sample at the growth zone?'' but not ``what is the flex heater or wall path doing?''---and those are different questions.
+
+The flex heater film sits on the \textbf{metal sleeve OD}, separated from the liquid by sleeve metal, woven fiber, and glass.
+There is no dedicated sensor on the heater in the current CAD or wiring plan.
+Without some measure of wall or heater-path temperature, a delaminated film, air gap, or azimuthal hot spot can leave the liquid Pt100 looking healthy while the physical heat path has shifted (see \path{Architect-Response/datum-chain-and-fault-matrix.md}).
+
+\subsection{What we might measure}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Options for sensing heater-related temperature (not yet selected).}
+\label{tab:heater-sense}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.4cm}@{}}
+  \toprule
+  \textbf{Method} & \textbf{Mounting} & \textbf{What it tells you} & \textbf{Limitation} \\
+  \midrule
+  K-type TC & Sleeve OD, mid-band & Metal wall temperature; cheap monitor channel & Not liquid $T$; one azimuth \\
+  Tape TC on glass OD & Wall at imaged height & Heat crossed glass--sleeve gap & Commissioning / mapping only \\
+  IR spot / camera & External, hood line-of-sight & Sleeve or film surface map & Emissivity, glass reflection \\
+  Heater resistance $R(T)$ & Electrical, at cold start & Trace damage, delamination & Not continuous $T$ during run \\
+  Custom RTD in heater film & Vendor-built into flex PCB & Direct film temperature & Second heater SKU, lead time \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Recommended path for prototype}
+
+\begin{enumerate}
+  \item \textbf{Keep Pt100 in liquid as the control sensor} --- this remains the process variable for crystallization.
+  \item \textbf{Add one K-type on sleeve OD} (mid-height, away from seam on design~1; seam-opposite or fixed azimuth on design~4) logged as \texttt{T\_sleeve\_C}, not wired into the PID.
+  \item \textbf{Commission once with a tape TC on glass OD} at the imaged liquid height to correlate sleeve reading vs.\ wall vs.\ liquid.
+  \item \textbf{Compare $\Delta T = T_\mathrm{sleeve} - T_\mathrm{liquid}$ during hold} --- large or drifting offset flags a heat-path fault before nucleation morphology drifts.
+\end{enumerate}
+
+Direct measurement of the \textbf{Kapton film} temperature is difficult on a stock JLCPCB heater: the trace is thin, adhesive and clamp pads disturb contact, and the film is not a stable mechanical surface for a bead thermocouple.
+Practically, \textbf{sleeve OD temperature plus liquid Pt100} is the minimum viable pair; treating sleeve $T$ as a proxy for ``heater path health'' is acceptable for Phase-0 if the offset bands are calibrated on the bench.
+
+\subsection{Open items}
+
+\begin{itemize}
+  \item Final sensor type and azimuth for designs~1 vs.\~4 A/B runs.
+  \item Whether IR mapping is needed to close azimuthal uniformity on design~1 (seam side vs.\ far side).
+  \item Log field names and fault thresholds when sleeve and liquid diverge (fault matrix Section~3.2).
+\end{itemize}
+
+\end{document}

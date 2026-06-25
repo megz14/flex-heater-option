@@ -1,0 +1,85 @@
+\documentclass[border=6pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathmorphing}
+
+\begin{document}
+\begin{tikzpicture}[
+  >=Stealth,
+  lbl/.style={font=\small, align=center},
+  callout/.style={font=\footnotesize, align=left, text width=3.6cm},
+  comp/.style={draw, thick, minimum height=0.55cm},
+]
+
+% --- Vial ---
+\fill[blue!8] (1.2,4.0) rectangle (3.0,6.6);
+\draw[thick] (1.2,4.0) -- (1.0,6.8) -- (3.2,6.8) -- (3.0,4.0) -- cycle;
+\draw[thick] (1.2,4.0) arc (180:360:0.9 and 0.22);
+\node[lbl] at (2.1,5.4) {Borosilicate\\vial + solution};
+
+% Glass bottom (imaging window)
+\fill[green!12] (1.35,3.85) rectangle (2.85,4.05);
+\node[font=\footnotesize] at (2.1,3.72) {Glass bottom (crystal ROI)};
+
+% --- Cold plate / spreader ---
+\fill[gray!25] (1.0,3.35) rectangle (3.2,3.85);
+\node[lbl] at (2.1,3.6) {Cold plate / Cu spreader};
+
+% --- Peltier (TEC) stack ---
+\fill[cyan!18] (1.0,2.75) rectangle (3.2,3.35);
+\node[lbl] at (2.1,3.05) {Peltier (TEC)};
+
+% Ceramic insulators (thin lines)
+\draw[thick] (1.0,2.72) -- (3.2,2.72);
+\draw[thick] (1.0,3.38) -- (3.2,3.38);
+
+% --- Hot side ---
+\fill[orange!20] (1.0,1.85) rectangle (3.2,2.75);
+\node[lbl] at (2.1,2.3) {Hot-side spreader};
+
+% Heat sink fins (simplified)
+\foreach \x in {1.15,1.35,...,3.05} {
+  \draw[thick] (\x,1.85) -- (\x,1.15);
+}
+\node[lbl] at (2.1,1.5) {Heat sink};
+
+% Fan
+\draw[thick] (1.0,0.55) rectangle (3.2,1.15);
+\draw[thick] (2.1,0.85) circle (0.22);
+\foreach \a in {0,60,...,300} {
+  \draw[thick] (2.1,0.85) -- +(\a:0.2);
+}
+\node[lbl] at (2.1,0.25) {Fan (reject heat)};
+
+% --- Camera (blocked) ---
+\fill[black!75] (1.35,0.0) rectangle (2.85,0.45);
+\node[white, font=\footnotesize\bfseries] at (2.1,0.22) {CAMERA};
+\draw[red, very thick, -{Stealth}] (2.1,0.55) -- (2.1,3.72);
+\node[red, font=\footnotesize\bfseries, align=center] at (4.35,2.0) {Bottom view\\blocked};
+
+% Heat flow arrows (electric in, heat to vial and to sink)
+\draw[violet, thick, -{Stealth}] (-0.1,3.05) -- (0.85,3.05);
+\node[violet, font=\footnotesize, align=right] at (-0.15,3.05) {DC\\power};
+
+\draw[red!70!black, thick, -{Stealth}] (2.1,2.75) -- (2.1,3.35);
+\node[red!70!black, font=\footnotesize, right] at (2.15,3.05) {Q in};
+
+\draw[orange!80!black, thick, -{Stealth}] (2.1,1.85) -- (2.1,1.15);
+\node[orange!80!black, font=\footnotesize, right] at (2.15,1.5) {Q out};
+
+% Assembly note
+\node[callout, anchor=north west] at (4.6,6.6) {
+  \textbf{Typical Peltier bench setup}\\[2pt]
+  $\bullet$ Vial sits on cold side (directly or via metal block)\\[1pt]
+  $\bullet$ PID drives TEC current (heat \emph{or} cool)\\[1pt]
+  $\bullet$ Hot side must dump waste heat continuously\\[1pt]
+  $\bullet$ Pt100 often in block or vial\\[4pt]
+  \textbf{Why not used here:}\\
+  Camera must see through the glass bottom. A Peltier puck, spreader, and sink occupy that optical path.
+};
+
+% Ground line
+\draw[thick] (-0.3,0) -- (4.2,0);
+\node[font=\footnotesize] at (-0.15,-0.22) {bench};
+
+\end{tikzpicture}
+\end{document}

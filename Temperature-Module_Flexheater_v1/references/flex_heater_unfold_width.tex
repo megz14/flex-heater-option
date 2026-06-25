@@ -1,0 +1,396 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{ragged2e}
+\usepackage{microtype}
+\usepackage{siunitx}
+\usepackage{tikz}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{caption}
+
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+
+\newcommand{\code}[1]{{\footnotesize\nolinkurl{#1}}}
+
+\sisetup{detect-all,round-mode=places,round-precision=3}
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black,breaklinks=true}
+\emergencystretch=2em
+
+\title{Flex Heater Unfolded Width\\[0.4em]
+\large Derivation for \code{Temperature-Module_Flexheater} and \code{Flex heater designs}}
+\author{Temperature Module --- Flex Heater Option}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When a thin flex heater is wrapped around a cylindrical metal sleeve, its flat-pattern width is the
+arc length of the wrapped region minus a radial seam gap. This note derives the unfolded width from
+geometry, explains the angle-based formulas used in the Fusion scripts, and shows their equivalence
+to the familiar ``$\pi \times D$ minus gap'' form. A numerical example uses the default vial
+dimensions from \texttt{vial\_dimensions.csv}.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=============================================================================
+\section{Problem setup}
+%=============================================================================
+
+The flex heater is a thin annular sheet wrapped around a metal sleeve (axis $+Z$).
+In the CAD model:
+\begin{itemize}
+  \item the heater inner surface sits on the sleeve outer diameter;
+  \item a \emph{radial seam gap} (opening) is centred on world $-Y$;
+  \item the gap width $g$ is specified as an \emph{arc length} measured at the \textbf{mid-wall}
+        radius of the heater (halfway between inner and outer heater radii).
+\end{itemize}
+
+When the sheet is cut along the gap and laid flat, the unfolded rectangle has width $W$ (mm) and
+height $H$ (mm). This document derives $W$.
+
+\subsection{Symbols and CAD constants}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Symbols and script constants (mm unless noted).}
+  \begin{tabularx}{\linewidth}{@{}l L{0.34\linewidth} Y@{}}
+    \toprule
+    Symbol & CAD constant & Meaning \\
+    \midrule
+    $D_b$ & \code{od_glass_body} & Glass body outside diameter \\
+    --- & \code{SLEEVE_ID_EXTRA_DIAMETRAL_MM} $= 2.5$ & Clearance around glass \\
+    --- & \code{SLEEVE_WALL_THICKNESS_RADIAL_MM} $= 1.0$ & Sleeve wall thickness \\
+    --- & \code{FLEX_HEATER_THICKNESS_RADIAL_MM} $= 1.0$ & Heater thickness \\
+    $g$ & \code{FLEX_HEATER_GAP_WIDTH_MM} $= 5.0$ & Seam gap (arc at mid-wall) \\
+    $H$ & $0.75 \times H_b$ & Heater height (separate from width) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Radii used in the calculation}
+
+The sleeve inside diameter is $D_b + 2.5$\,mm. The heater wraps on the sleeve \emph{outside}:
+
+\begin{align}
+  D_{\mathrm{sleeve,ID}} &= D_b + 2.5,
+  &
+  r_{\mathrm{sleeve,in}} &= \frac{D_{\mathrm{sleeve,ID}}}{2},
+  \label{eq:sleeve-in} \\[4pt]
+  r_i &\equiv r_{\mathrm{heater,in}}
+      = r_{\mathrm{sleeve,in}} + 1.0,
+  &
+  r_o &\equiv r_{\mathrm{heater,out}} = r_i + 1.0,
+  \label{eq:ri-ro} \\[4pt]
+  r_{\mathrm{mid}} &= \frac{r_i + r_o}{2}.
+  \label{eq:r-mid}
+\end{align}
+
+Here $r_i$ is the \textbf{inner wrap radius} (used for circumference) and $r_{\mathrm{mid}}$ is where
+the $\SI{5}{mm}$ gap is defined.
+
+%=============================================================================
+\section{From cylinder geometry to arc length}
+%=============================================================================
+
+\subsection{Basic relation: arc length on a circle}
+
+On a circle of radius $r$, an angle $\theta$ (radians) subtends arc length
+\begin{equation}
+  s = r\,\theta.
+  \label{eq:arc-basic}
+\end{equation}
+This is the standard definition of the radian. Equivalently,
+\begin{equation}
+  \theta = \frac{s}{r}.
+  \label{eq:theta-from-arc}
+\end{equation}
+
+\subsection{Full circumference}
+
+A full revolution is $\theta = 2\pi$, so
+\begin{equation}
+  C = 2\pi r = \pi D,
+  \qquad D = 2r.
+  \label{eq:circumference}
+\end{equation}
+Formula \eqref{eq:circumference} is the familiar ``$\pi \times \text{diameter}$'' rule.
+
+\subsection{Unwrapping a partial cylinder}
+
+If a thin sheet wraps angle $\theta_{\mathrm{wrap}}$ around a cylinder of radius $r_i$, the flat width is
+\begin{equation}
+  W = r_i\,\theta_{\mathrm{wrap}}.
+  \label{eq:width-theta}
+\end{equation}
+If the sheet wrapped a full turn except for a gap, then $\theta_{\mathrm{wrap}} = 2\pi - \theta_{\mathrm{gap}}$,
+where $\theta_{\mathrm{gap}}$ is the angular width of the opening:
+\begin{equation}
+  \boxed{W = r_i\,(2\pi - \theta_{\mathrm{gap}}).}
+  \label{eq:width-gap-angle}
+\end{equation}
+Equation \eqref{eq:width-gap-angle} is the geometric origin of the script formula developed below.
+
+%=============================================================================
+\section{Deriving the gap half-angle}
+%=============================================================================
+
+\subsection{What ``gap width $g$ at mid-radius'' means}
+
+The CAD gap is \emph{not} defined as ``subtract \SI{5}{mm} from $\pi D$'' directly. Instead:
+\begin{quote}
+  Along the circle of radius $r_{\mathrm{mid}}$, the opening spans an arc of length $g = \SI{5}{mm}$.
+\end{quote}
+Because the gap is symmetric about the $-Y$ axis, each side of the seam removes half the arc:
+\begin{equation}
+  s_{\mathrm{half,mid}} = \frac{g}{2}.
+  \label{eq:half-arc-mid}
+\end{equation}
+
+\subsection{Step 1: convert mid-radius arc to angle}
+
+Using \eqref{eq:theta-from-arc} at $r = r_{\mathrm{mid}}$:
+\begin{equation}
+  \boxed{
+    \varphi \;\equiv\; \text{gap\_half\_angle}
+    = \frac{s_{\mathrm{half,mid}}}{r_{\mathrm{mid}}}
+    = \frac{g/2}{r_{\mathrm{mid}}}.
+  }
+  \label{eq:gap-half-angle}
+\end{equation}
+
+This is exactly the script line:
+\begin{quote}
+\small\code{gap_half_angle = (FLEX_HEATER_GAP_WIDTH_MM / 2.0) / r_mid}
+\end{quote}
+
+\paragraph{Why ``half''?}
+The total angular width of the gap is $\theta_{\mathrm{gap}} = g/r_{\mathrm{mid}}$.
+The seam is centred on $-Y$, so only half the gap lies on each side of the seam centre line.
+Working with $\varphi = \theta_{\mathrm{gap}}/2$ keeps the symmetry explicit when placing hole
+angles in the CAD layout (\code{wrap_start = -pi/2 + phi}).
+
+\subsection{Step 2: same angle, different radii}
+
+A fixed angular slice $\theta_{\mathrm{gap}}$ removes different arc lengths at different radii:
+\begin{equation}
+  s_i = r_i\,\theta_{\mathrm{gap}},
+  \qquad
+  s_{\mathrm{mid}} = r_{\mathrm{mid}}\,\theta_{\mathrm{gap}} = g.
+  \label{eq:arc-scale}
+\end{equation}
+Hence the gap arc length \emph{at the inner wrap radius} is
+\begin{equation}
+  \boxed{
+    s_{i,\mathrm{gap}} = r_i\,\theta_{\mathrm{gap}}
+    = r_i\,\frac{g}{r_{\mathrm{mid}}}
+    = g\,\frac{r_i}{r_{\mathrm{mid}}}.
+  }
+  \label{eq:gap-inner}
+\end{equation}
+Because $r_i < r_{\mathrm{mid}}$, the inner gap arc is slightly \emph{shorter} than \SI{5}{mm}.
+
+%=============================================================================
+\section{Deriving the width formula}
+%=============================================================================
+
+\subsection{Angle form (used originally in the scripts)}
+
+From \eqref{eq:width-gap-angle}, the total gap angle is $\theta_{\mathrm{gap}} = 2\varphi$:
+\begin{align}
+  W
+  &= r_i\,(2\pi - \theta_{\mathrm{gap}}) \notag \\
+  &= r_i\,(2\pi - 2\varphi) \notag \\
+  &= r_i\left(2\pi - 2\,\frac{g/2}{r_{\mathrm{mid}}}\right) \notag \\
+  &= r_i\left(2\pi - \frac{g}{r_{\mathrm{mid}}}\right).
+  \label{eq:width-expanded}
+\end{align}
+
+So the boxed script formula is
+\begin{equation}
+  \boxed{
+    W = r_i\,(2\pi - 2\,\varphi),
+    \qquad
+    \varphi = \frac{g/2}{r_{\mathrm{mid}}}.
+  }
+  \label{eq:width-angle-form}
+\end{equation}
+
+\paragraph{Chain of reasoning.}
+\begin{enumerate}
+  \item Unfolded width = inner arc length for wrapped portion \eqref{eq:width-theta}.
+  \item Wrapped portion = full circle minus gap angle \eqref{eq:width-gap-angle}.
+  \item Gap angle comes from arc length at $r_{\mathrm{mid}}$ via $s = r\theta$ \eqref{eq:arc-basic}.
+  \item Substitute \eqref{eq:gap-half-angle} $\Rightarrow$ \eqref{eq:width-angle-form}.
+\end{enumerate}
+
+\subsection{Equivalent ``$\pi D$ minus gap'' form (current scripts)}
+
+Using $D_i = 2r_i$ and \eqref{eq:gap-inner}:
+\begin{align}
+  W
+  &= r_i(2\pi - \theta_{\mathrm{gap}})
+  = 2\pi r_i - r_i\theta_{\mathrm{gap}} \notag \\
+  &= \pi D_i - s_{i,\mathrm{gap}} \notag \\
+  &= \pi D_i - g\,\frac{r_i}{r_{\mathrm{mid}}}.
+  \label{eq:width-pi-D}
+\end{align}
+
+The scripts now implement \eqref{eq:width-pi-D} directly:
+\begin{quote}
+\small
+\code{d_heater_inner = 2.0 * r_heater_inner}\\
+\code{gap_arc_inner_mm = FLEX_HEATER_GAP_WIDTH_MM * (r_heater_inner / r_mid)}\\
+\code{width_mm = math.pi * d_heater_inner - gap_arc_inner_mm}
+\end{quote}
+
+\begin{equation}
+  \boxed{
+    W = \pi D_i - g\,\frac{r_i}{r_{\mathrm{mid}}}.
+  }
+  \label{eq:width-simple}
+\end{equation}
+
+\paragraph{When would $W = \pi D_i - g$ exactly?}
+Only if the gap were defined as length $g$ \emph{at the inner radius} ($r_{\mathrm{mid}} = r_i$), or if
+the heater were infinitesimally thin so $r_{\mathrm{mid}} \approx r_i$.
+
+%=============================================================================
+\section{Schematic}
+%=============================================================================
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[>=stealth]
+    \draw[thick] (0,0) circle (2.6);
+    \draw[thick] (0,0) circle (2.2);
+    \fill[gray!15] (0,0) -- (-90:2.2) arc (-90:90:2.2) -- cycle;
+    \draw[dashed] (0,0) -- (-90:2.8);
+    \draw[dashed] (0,0) -- (90:2.8);
+    \draw[<->] (-90:2.4) -- (-90:2.8) node[midway,left,font=\small] {$\varphi$};
+    \draw[<->] (0,-0.3) -- (2.2,-0.3) node[midway,below,font=\small] {$r_i$};
+    \draw[<->] (0,0.3) -- (2.4,0.3) node[midway,above,font=\small] {$r_{\mathrm{mid}}$};
+    \node[font=\small,align=center] at (0,-3.3) {(a) Cross-section:\\gap angle $\theta_{\mathrm{gap}} = 2\varphi$};
+  \end{tikzpicture}%
+  }
+
+  \vspace{1.2em}
+
+  \resizebox{0.92\linewidth}{!}{%
+  \begin{tikzpicture}[>=stealth]
+    \draw[thick] (0,0) rectangle (10,2);
+    \draw[red,thick,<->] (0,-0.55) -- (10,-0.55)
+      node[midway,below,font=\footnotesize,align=center]
+      {$W = \pi D_i - g\,\dfrac{r_i}{r_{\mathrm{mid}}}$};
+    \draw[blue,dashed] (4.85,0) -- (4.85,2);
+    \draw[blue,dashed] (5.15,0) -- (5.15,2);
+    \node[blue,font=\small,align=center] at (5,1) {gap\\(unheated)};
+    \node[font=\small] at (5,-1.35) {(b) Flat pattern};
+  \end{tikzpicture}%
+  }
+  \caption{Cylinder cross-section (gap centred on $-Y$) and corresponding flat pattern.}
+\end{figure}
+
+%=============================================================================
+\section{Numerical example (default vial)}
+%=============================================================================
+
+From \texttt{vial\_dimensions.csv}: $D_b = \SI{27.254}{mm}$.
+
+\paragraph{Step 1 --- radii.}
+\begin{align*}
+  D_{\mathrm{sleeve,ID}} &= 27.254 + 2.5 = 29.754\ \text{mm}, &
+  r_{\mathrm{sleeve,in}} &= 14.877\ \text{mm}, \\
+  r_i &= 14.877 + 1.0 = 15.877\ \text{mm}, &
+  r_o &= 16.877\ \text{mm}, \\
+  r_{\mathrm{mid}} &= 16.377\ \text{mm}, &
+  D_i &= 2 r_i = 31.754\ \text{mm}.
+\end{align*}
+
+\paragraph{Step 2 --- gap half-angle (angle form).}
+\begin{equation*}
+  \varphi = \frac{g/2}{r_{\mathrm{mid}}}
+  = \frac{2.5}{16.377}
+  = 0.15265\ \text{rad}
+  = 8.75^\circ.
+\end{equation*}
+
+\paragraph{Step 3 --- width (angle form).}
+\begin{align*}
+  W &= r_i(2\pi - 2\varphi) \\
+    &= 15.877 \times (6.28319 - 0.30531) \\
+    &= 15.877 \times 5.97788 \\
+    &= \SI{94.911}{mm}.
+\end{align*}
+
+\paragraph{Step 4 --- width ($\pi D$ form, same result).}
+\begin{align*}
+  \pi D_i &= \pi \times 31.754 = \SI{99.758}{mm}, \\
+  s_{i,\mathrm{gap}} &= 5.0 \times \frac{15.877}{16.377} = \SI{4.847}{mm}, \\
+  W &= 99.758 - 4.847 = \SI{94.911}{mm}.
+\end{align*}
+
+\paragraph{Step 5 --- height (for reference).}
+With body height $H_b = \SI{59.562}{mm}$:
+\[
+  H = 0.75 \times H_b = \SI{44.672}{mm}.
+\]
+
+%=============================================================================
+\section{Summary of equivalent formulas}
+%=============================================================================
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Three equivalent expressions for unfolded heater width $W$.}
+  \begin{tabularx}{\linewidth}{@{}L{0.28\linewidth} Y@{}}
+    \toprule
+    Form & Formula \\
+    \midrule
+    Angle (original CAD) &
+    $W = r_i(2\pi - 2\varphi)$,\quad
+    $\varphi = \dfrac{g/2}{r_{\mathrm{mid}}}$ \\[6pt]
+    Circumference minus gap &
+    $W = \pi D_i - g\,\dfrac{r_i}{r_{\mathrm{mid}}}$,\quad $D_i = 2r_i$ \\[6pt]
+    If gap were at inner radius &
+    $W = \pi D_i - g$ \quad (approximation; not used in CAD) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Key identity connecting the two unfamiliar formulas.}
+Substitute $\varphi = (g/2)/r_{\mathrm{mid}}$ into $W = r_i(2\pi - 2\varphi)$:
+\[
+  W = 2\pi r_i - \frac{r_i g}{r_{\mathrm{mid}}}
+    = \pi D_i - g\,\frac{r_i}{r_{\mathrm{mid}}}.
+\]
+Both formulas come from the single statement: \emph{unfolded width equals inner circumference minus
+the inner-radius arc length of the seam opening}, with the opening defined by arc length $g$ at
+$r_{\mathrm{mid}}$.
+
+%=============================================================================
+\section{Relation to 3D CAD}
+%=============================================================================
+
+\begin{itemize}
+  \item \textbf{Flex heater \& flat pattern:} gap $g = \SI{5}{mm}$ at mid-wall; width from
+        \eqref{eq:width-simple}.
+  \item \textbf{Metal sleeve:} physical seam cut uses \code{METAL_SLEEVE_GAP_WIDTH_MM} $= 3$~mm;
+        M4 hole angles still follow the \SI{5}{mm} heater wrap layout.
+  \item \textbf{Side insulator:} separate wider gap (\SI{10}{mm} at insulator mid-wall).
+\end{itemize}
+
+\end{document}
